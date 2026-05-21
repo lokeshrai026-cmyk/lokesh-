@@ -1,0 +1,6 @@
+{
+  "name": "TechMart Protocol",
+  "description": "An authentic premium gateway of high-end consumer technology, custom keypads, and smart gadgets imported with secure Indian address routing, Cash on Delivery checkouts, and seamless return controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

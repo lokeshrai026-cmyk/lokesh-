@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html class="dark scroll-smooth" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+    <title>TechMart - Monolithic Tech Protocol</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            black: '#000000',
+                            dark: '#0e0e0e',
+                            surface: '#121212',
+                            elevated: '#1a1a1a',
+                            white: '#ffffff',
+                            accent: '#ffffff',
+                            neonGlow: '#00ffff'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Space Grotesk', 'Geist', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Fonts and Material Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@100;300;400;500&family=Material+Symbols+Outlined:wght@100..700,0..1&display=swap" rel="stylesheet"/>
+    
+    <style>
+        body {
+            background-color: #000000;
+            color: #ffffff;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        /* Ambient Glassmorphic panel styling */
+        .glass-panel {
+            background: rgba(18, 18, 18, 0.65);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .glass-panel:hover {
+            border-color: rgba(255, 255, 255, 0.22);
+            background: rgba(26, 26, 26, 0.75);
+            box-shadow: 
+                0 10px 30px -10px rgba(0, 0, 0, 0.7),
+                0 0 30px rgba(255, 255, 255, 0.05);
+        }
+
+        /* 3D Realistic multi-layered ambient shadows */
+        .ambient-shadow {
+            box-shadow: 
+                0 4px 10px rgba(0, 0, 0, 0.6),
+                0 20px 40px rgba(0, 0, 0, 0.7),
+                0 50px 100px rgba(0, 0, 0, 0.95);
+        }
+
+        /* Custom dynamic custom scroll bars */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #000000;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2a2a2a;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #ffffff;
+        }
+
+        /* Custom glow effects */
+        .glow-neon {
+            box-shadow: 0 0 30px rgba(255, 255, 255, 0.15);
+        }
+        .text-glow {
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.4);
+        }
+
+        /* Custom noise overlay */
+        .bg-grain {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 99;
+            opacity: 0.04;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+        }
+
+        /* Animations */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-15px) rotate(1.5deg); }
+        }
+        @keyframes drift {
+            0%, 100% { transform: scale(1); opacity: 0.2; }
+            50% { transform: scale(1.05); opacity: 0.35; }
+        }
+        .animate-float {
+            animation: float 8s ease-in-out infinite;
+        }
+        .animate-drift {
+            animation: drift 15s ease-in-out infinite;
+        }
+
+        /* Hide ThreeJS Canvas outline active keys */
+        canvas {
+            outline: none;
+        }
+    </style>
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body class="bg-black text-white relative select-none">
+    <div class="bg-grain"></div>
+
+    <!-- Background Three.js 3D Interactive Space -->
+    <div class="fixed inset-0 z-0 pointer-events-none" id="canvas-container"></div>
+    <!-- Interactive Glowing Aura -->
+    <div class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[50vw] h-[50vw] bg-white/5 rounded-full blur-[150px] pointer-events-none z-0 animate-drift"></div>
+
+    <!-- Navigation Header -->
+    <header class="fixed top-0 left-0 w-full z-40 bg-black/40 backdrop-blur-[20px] border-b border-white/5">
+        <div class="max-w-7xl mx-auto px-6 h-20 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <span class="font-mono text-xs tracking-[0.3em] text-white/40">PROTOCOL</span>
+                <span class="font-bold text-2xl tracking-tighter text-white uppercase flex items-center gap-1">
+                    TECH<span class="text-white/40 font-light">MART</span>
+                </span>
+            </div>
+            <nav class="hidden md:flex items-center gap-10 font-mono text-[10px] tracking-[0.25em] text-white/50">
+                <a class="hover:text-white transition-colors duration-300" href="#hero">OVERVIEW</a>
+                <a class="hover:text-white transition-colors duration-300" href="#origin">ORIGIN</a>
+                <a class="hover:text-white transition-colors duration-300" href="#catalog">FEATURED</a>
+                <a class="hover:text-white transition-colors duration-300" href="#playground">3D PLAYGROUND</a>
+                <a class="hover:text-white transition-colors duration-300" href="#manifesto">MANIFESTO</a>
+            </nav>
+            <div class="flex items-center gap-4">
+                <button class="relative hover:opacity-80 transition-opacity p-2 text-white" onclick="toggleCart()">
+                    <span class="material-symbols-outlined text-2xl">shopping_bag</span>
+                    <span class="absolute top-1 right-1 w-2 h-2 bg-white rounded-full" id="cart-badge"></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Scroll Body -->
+    <main class="relative z-10">
+        
+        <!-- Hero Section -->
+        <section class="min-h-screen pt-32 pb-16 flex items-center px-6 max-w-7xl mx-auto" id="hero">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center w-full">
+                <!-- Text Meta Column -->
+                <div class="flex flex-col gap-6 text-left">
+                    <div class="inline-flex items-center gap-2 font-mono text-xs tracking-[0.3em] text-white/40">
+                        <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                        SYSTEM ACTIVE // v1.4.0
+                    </div>
+                    <h1 class="text-6xl md:text-8xl font-black tracking-tighter uppercase leading-[0.9] text-glow">
+                        Future<br/><span class="text-white/40">Of Tech</span>
+                    </h1>
+                    <p class="text-lg md:text-xl text-white/60 font-light max-w-lg leading-relaxed">
+                        Experience the absolute zenith of hardware design. Uncompromising German precision meets raw silicon-performance crafted in monolithic slate gray armor.
+                    </p>
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 mt-4 font-mono text-[11px] tracking-[0.2em]">
+                        <a href="#catalog" class="bg-white text-black font-semibold uppercase tracking-[0.25em] text-center px-10 py-5 hover:bg-black hover:text-white border border-white transition-all duration-300 hover:scale-105 active:scale-95 duration-200">
+                            THE MONOLITHS
+                        </a>
+                        <a href="#playground" class="bg-transparent text-white text-center px-10 py-5 border border-white/15 hover:border-white transition-all duration-300">
+                            CALIBRATE ENGINE
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Floating 3D Device Focus Column -->
+                <div class="relative h-[450px] md:h-[600px] flex justify-center items-center">
+                    <img alt="The TechMart flagship monolithic audio artifact" class="animate-float object-contain max-h-[85%] z-20 drop-shadow-[0_45px_100px_rgba(0,0,0,0.85)]" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCNJH6d0R3o1Hwf7K213pvFaTOZsJ8M4rd7Mw06QRl5MslArvXDwYsvZlNnyRa-6Y5X7PAO8CC7li1lkTQNu5eqV7PO-1cO9kHXPrY-WjGcI9KaABBcS8tv742AcCX1SMgkjCi_sj3s8DtIOSwWGXgz0H7xIQFAtKZYjPt1Yqh0xy5lDo5NVwFscrheyChFa9N9zeIPnx6OiKtMPJfaynUOyLHz3VCw27MHNyxm6XV-Rk8VMYHWz5elsBmljS1K_X-d6qVyHSWyg0A"/>
+                </div>
+            </div>
+        </section>
+
+        <!-- Our Origin / Timeline Section -->
+        <section class="py-24 px-6 max-w-7xl mx-auto border-t border-white/10" id="origin">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+                <div class="flex flex-col gap-6">
+                    <span class="font-mono text-xs tracking-[0.3em] text-white/40 uppercase">01 // CONTEXT</span>
+                    <h2 class="text-4xl md:text-5xl font-bold tracking-tight text-white uppercase">OUR ORIGINAL DECREE</h2>
+                    <p class="text-white/60 leading-relaxed font-light text-lg">
+                        We recognized a fundamental failure of modern engineering. Consumer tech has become disposable, cluttered, and bloated with trivial notifications.
+                    </p>
+                    <p class="text-white/40 leading-relaxed font-light text-base">
+                        TechMart was commissioned to return architecture, permanence, and silence to digital objects. Every artifact we curate represents an uncompromising block of aesthetic perfection, allowing your focus to lock onto human execution without compromise.
+                    </p>
+                </div>
+                <div class="relative h-[420px] rounded-2s bg-white/5 border border-white/10 overflow-hidden flex items-center justify-center tracking-tighter group hover:border-white/30 transition-all duration-700">
+                    <div class="absolute inset-0 bg-cover bg-center opacity-40 mix-blend-luminosity filter saturate-50 group-hover:scale-105 transition-transform duration-1000" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCUF19mZ51Ono8Zsfo96MKXNyczEm3iEojkRWvFqVMffn2k4b_d4nQqKYRmu9gndrwX88UrpZv1yHDk1hPtHZmEJsfegvPcsI0FIyu2rWSTVs3nuEkbW3cquc9cxITtYcsyBTUt7vjh9tRC0-CkIHRgTvHgg-ORcmSEug-S6sDcjGEAR5ga9J_7g9FwObSDinKIR7yoCIM0QzGzkgNuubtmWyOFc9g3-8mSsjlwrXwietNJvLqHgLkfhPdBkvJ24j7k03wxJ_Tng6Y');"></div>
+                    <div class="absolute inset-0 bg-gradient-to-t from-black to-transparent"></div>
+                    <div class="z-20 text-center flex flex-col p-8 md:p-12 h-full justify-between items-center w-full">
+                        <span class="font-mono text-xs tracking-[0.4em] text-white/30">ORIGIN PROTOCOL</span>
+                        <h4 class="text-7xl font-bold tracking-[0.1em] text-white/10 mix-blend-overlay rotate-[5deg] uppercase">Genesis</h4>
+                        <span class="font-mono text-[9px] tracking-[0.5em] text-white/70 bg-white/10 border border-white/20 py-2.5 px-6 backdrop-blur-md uppercase">ARCHITECTURAL MATURITY</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Dynamic Spec & Showcase Catalog Section -->
+        <section class="py-24 px-6 max-w-7xl mx-auto" id="catalog">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-end border-b border-white/10 pb-8 mb-16 gap-6">
+                <div>
+                    <span class="font-mono text-xs tracking-[0.3em] text-white/40 uppercase">02 // ARTIFACT CATALOG</span>
+                    <h2 class="text-4xl md:text-5xl font-black tracking-tight text-white uppercase mt-2">Active Monoliths</h2>
+                </div>
+                <div class="flex gap-4 font-mono text-[10px] tracking-[0.2em] font-medium text-white/60">
+                    <button class="bg-white text-black py-2.5 px-6 uppercase active-scale" onclick="filterCategory('all')">ALL</button>
+                    <button class="border border-white/15 hover:border-white py-2.5 px-6 uppercase active-scale" onclick="filterCategory('audio')">AUDIO</button>
+                    <button class="border border-white/15 hover:border-white py-2.5 px-6 uppercase active-scale" onclick="filterCategory('perception')">INPUT</button>
+                </div>
+            </div>
+
+            <!-- Monolithic Tech Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 auto-rows-[380px]" id="product-grid">
+                
+                <!-- Product Card 1 (Large Bento Grid item) -->
+                <div class="md:col-span-2 md:row-span-2 glass-panel ambient-shadow rounded-none p-10 flex flex-col justify-between relative group overflow-hidden" data-category="audio" id="p1">
+                    <div class="z-20 relative flex flex-col gap-4 max-w-xs h-full justify-between items-start">
+                        <div class="flex flex-col gap-1.5">
+                            <span class="font-mono text-xs tracking-[0.3em] text-white/40">01 // HIGH-END AUDIO</span>
+                            <h3 class="text-4xl font-extrabold tracking-tighter text-white uppercase">Sonic Void Pro</h3>
+                            <p class="text-sm text-white/50 leading-relaxed font-light mt-1">
+                                An infinite acoustic horizon. Active noise cancellation powered by quantum acoustic design completely silences ambient air frequency drift.
+                            </p>
+                        </div>
+                        <div class="flex gap-3">
+                            <button class="bg-white hover:bg-black hover:text-white border border-white text-black font-semibold font-mono text-[10px] tracking-widest uppercase px-6 py-3.5" onclick="addToCart('Sonic Void Pro', 1200)">
+                                SPECIFY (1,200 USD)
+                            </button>
+                            <button class="border border-white/20 hover:border-white text-white font-mono text-[10px] tracking-widest uppercase px-5 py-3.5 backdrop-blur-md" onclick="openSpecDetails('Sonic Void Pro')">
+                                SPECS
+                            </button>
+                        </div>
+                    </div>
+                    <img class="absolute bottom-[-5%] right-[-10%] w-[75%] object-contain group-hover:scale-[1.12] transition-transform duration-700 pointer-events-none opacity-80 group-hover:opacity-100 mix-blend-lighten z-10" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA07aHvJ-QxEp216yQG68iLcurL8HcTg1IazDggy-U6UqbWt_yONWz5VcFd19_4XQy10rq_bgqyAzjAtcYNgD6myjTYRnjDDfa3pO1UVkhsTVR5GmTXnR4pY-5QLHDxj6wljxPva_wh-hm6s8SAN4AJ4-9MM3FeVzjKSiYx8xoo7fkeINE6EDWhERw--lyrixjT-rn4f4Y1h8TNfMTJBjGameoTP_mgqQGZRKzyAM0fscwCK2s3PZwYWafMimZYQGhJ7PtO85Tl0uo"/>
+                    <!-- Ambient neon lighting background point -->
+                    <div class="absolute bottom-1/4 right-1/4 w-[12rem] h-[12rem] bg-white/5 rounded-full blur-[60px] pointer-events-none z-0"></div>
+                </div>
+
+                <!-- Product Card 2 (Standard item 1) -->
+                <div class="glass-panel ambient-shadow rounded-none p-6 flex flex-col justify-between relative group overflow-hidden" data-category="audio" id="p2">
+                    <div class="z-20 relative flex flex-col gap-2 justify-start items-start">
+                        <span class="font-mono text-[9px] tracking-[0.3em] text-white/30">02 // AUGMENTED REALITY</span>
+                        <h3 class="text-2xl font-bold tracking-tight text-white uppercase">Ocular XR</h3>
+                    </div>
+                    <img class="w-[85%] self-center py-6 object-contain group-hover:scale-110 transition-transform duration-500 pointer-events-none z-10 opacity-70 group-hover:opacity-100 mix-blend-lighten" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD0oh3BDXY2n4M8ttog8Nc6Rk4jKqT9gf7j-SIBF_6W3CpunDtCERf_wyTlgWEs3-aZatTnZjr0gF7XTGF-Dkr7Wba7xS5ZFWWZ-Z_4PNHDO-VbvaRiRPoKxOCumR9BRJHOdKhm7McZy1snoCweCbU94qWmlxW1ZG-VyUScNPf3iH9PEmkvt-kFFonX8mkS7Bx8x-3JK5PaktsK0bQ_8b9Civf9-1jGD8ncUvP4OJX_DVZr8FSjV3_pnyglPh3Oa0NEjsAwnDli2oc"/>
+                    <div class="z-20 relative flex justify-between items-center w-full font-mono text-[10px] tracking-wider ...">
+                        <button class="bg-white text-black font-semibold px-4 py-2 hover:bg-black hover:text-white border border-white transition-all duration-200" onclick="addToCart('Ocular XR', 2400)">
+                            BUY (2,400 USD)
+                        </button>
+                        <button class="text-white/40 hover:text-white" onclick="openSpecDetails('Ocular XR')">
+                            DETAILS
+                        </button>
+                    </div>
+                    <!-- Ambient neon lighting background point -->
+                    <div class="absolute bottom-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-32 h-32 bg-white/[0.03] rounded-full blur-[40px] pointer-events-none z-0"></div>
+                </div>
+
+                <!-- Product Card 3 (Standard item 1) -->
+                <div class="glass-panel ambient-shadow rounded-none p-6 flex flex-col justify-between relative group overflow-hidden" data-category="perception" id="p3">
+                    <div class="z-20 relative flex flex-col gap-2 justify-start items-start">
+                        <span class="font-mono text-[9px] tracking-[0.3em] text-white/30">03 // INPUT TERM</span>
+                        <h3 class="text-2xl font-bold tracking-tight text-white uppercase">Tactile M1</h3>
+                    </div>
+                    <img class="w-[90%] self-center py-6 object-contain group-hover:scale-110 transition-transform duration-500 pointer-events-none z-10 opacity-70 group-hover:opacity-100 mix-blend-lighten" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBjBUDAEV6sI0-TILPEcgRc_bE9cgqedx3hqOuSa13qeX3FY5kxdJgqLQYq9Ml-duHBoMvo3GJSDQte4f5HW6N9pVuGseHWxHQJm7iO3QBq6evD7u-KlxS3Ax_ynbwq6_rektKiNdgFfnvkPoVjfUqo-TrWe6TUEodME-nGv65AFv8UJ2fuAzcohc90HmpQoaGgkq2AHSQlvwU2ibvKlI6mMriAWtJrz27b4CH8kCfD1xQk7hKLDa1xzW-PQSZtp3ytLA6J0cm6um8"/>
+                    <div class="z-20 relative flex justify-between items-center w-full font-mono text-[10px] tracking-wider ...">
+                        <button class="bg-white text-black font-semibold px-4 py-2 hover:bg-black hover:text-white border border-white transition-all duration-200" onclick="addToCart('Tactile M1', 650)">
+                            BUY (650 USD)
+                        </button>
+                        <button class="text-white/40 hover:text-white" onclick="openSpecDetails('Tactile M1')">
+                            DETAILS
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Product Card 4 (Standard item 2) -->
+                <div class="glass-panel ambient-shadow rounded-none p-6 flex flex-col justify-between relative group overflow-hidden" data-category="perception" id="p4">
+                    <div class="z-20 relative flex flex-col gap-2 justify-start items-start">
+                        <span class="font-mono text-[9px] tracking-[0.3em] text-white/30">04 // KINETIC CELL</span>
+                        <h3 class="text-2xl font-bold tracking-tight text-white uppercase">Reactor Core</h3>
+                    </div>
+                    <img class="w-[85%] self-center py-6 object-contain group-hover:scale-110 transition-transform duration-500 pointer-events-none z-10 opacity-70 group-hover:opacity-100 mix-blend-lighten" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAVln9cVQYC95Z12SCqdNkaapCMriUkrdGctxEy-XVndfsJJQM2eiFm8uraraNT8aOqZ4ZSJQco9_w9L0GlRUqkRMXoRjv0vs9muhkrnGP5kk39DyyKm6E0WmYvOtMmNI7IzZA_8cOZupYhfzXAGLWw-raVacETpNPgelpCELP_gjAAbM4JxLWiuXdOHe9QBPXLhqL57POZV5P0nam18W9G2UmMwOOHT6l4X_yAwg4HL5g2N_1STo3AipzMNbOEjvfczmsI6F8qSuM"/>
+                    <div class="z-20 relative flex justify-between items-center w-full font-mono text-[10px] tracking-wider ...">
+                        <button class="bg-white text-black font-semibold px-4 py-2 hover:bg-black hover:text-white border border-white transition-all duration-200" onclick="addToCart('Reactor Core', 450)">
+                            BUY (450 USD)
+                        </button>
+                        <button class="text-white/40 hover:text-white" onclick="openSpecDetails('Reactor Core')">
+                            DETAILS
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- 3D Interactive Control Playground / Engine Calibration -->
+        <section class="py-24 px-6 max-w-7xl mx-auto border-t border-white/10" id="playground">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+                
+                <!-- Controls Panel -->
+                <div class="flex flex-col gap-8 glass-panel p-10 select-none">
+                    <div class="flex flex-col gap-2">
+                        <span class="font-mono text-xs tracking-[0.3em] text-white/40 uppercase">03 // PLAYGROUND ENGINE</span>
+                        <h2 class="text-4xl font-extrabold tracking-tight text-white uppercase leading-none">Calibrate Artifact</h2>
+                        <p class="text-sm text-white/50 font-light mt-2 leading-relaxed">
+                            Interact with the real-time ThreeJS rendering in the background. Adjust kinetic drift parameters, core artifact Geometry models, and system light spectrums below.
+                        </p>
+                    </div>
+
+                    <!-- Geometry Selector -->
+                    <div class="flex flex-col gap-3 border-t border-white/10 pt-6">
+                        <span class="font-mono text-[10px] tracking-[0.2em] text-white/40">1. ARTIFACT SHAPE</span>
+                        <div class="grid grid-cols-4 gap-2 font-mono text-[9px] tracking-widest text-center">
+                            <button id="geo-monolith" class="border border-white hover:bg-white hover:text-black py-3.5 bg-white text-black" onclick="setPlaygroundGeometry('torusKnot')">TORUS KNOT</button>
+                            <button id="geo-icosa" class="border border-white/15 hover:border-white py-3.5 hover:bg-white/5" onclick="setPlaygroundGeometry('icosahedron')">ICOSAHEDRON</button>
+                            <button id="geo-helix" class="border border-white/15 hover:border-white py-3.5 hover:bg-white/5" onclick="setPlaygroundGeometry('cylinder')">CYLINDER</button>
+                            <button id="geo-sphere" class="border border-white/15 hover:border-white py-3.5 hover:bg-white/5" onclick="setPlaygroundGeometry('wireSphere')">SPHERE</button>
+                        </div>
+                    </div>
+
+                    <!-- Sliders Block -->
+                    <div class="flex flex-col gap-6 pt-2">
+                        <!-- Rotation Speed -->
+                        <div class="flex flex-col gap-2">
+                            <div class="flex justify-between font-mono text-[9px] tracking-widest text-white/40">
+                                <span>2. SPIN VECTOR SHIFT</span>
+                                <span id="val-spin">0.005</span>
+                            </div>
+                            <input class="w-full accent-white h-0.5 bg-white/15 rounded-lg appearance-none cursor-pointer" max="0.04" min="0.001" step="0.001" type="range" value="0.005" oninput="updateRotationSpeed(this.value)"/>
+                        </div>
+
+                        <!-- Sparkle Speed -->
+                        <div class="flex flex-col gap-2">
+                            <div class="flex justify-between font-mono text-[9px] tracking-widest text-white/40">
+                                <span>3. PARTICLE VELOCITY</span>
+                                <span id="val-particle">0.5</span>
+                            </div>
+                            <input class="w-full accent-white h-0.5 bg-white/15 rounded-lg appearance-none cursor-pointer" max="2.5" min="0.1" step="0.05" type="range" value="0.5" oninput="updateParticleSpeed(this.value)"/>
+                        </div>
+
+                        <!-- Glow Spectrum Selection -->
+                        <div class="flex flex-col gap-3">
+                            <span class="font-mono text-[10px] tracking-[0.2em] text-white/40">4. LIGHT SPECTRUM GLOW</span>
+                            <div class="flex gap-4">
+                                <button class="w-8 h-8 rounded-full border-2 border-white/40 hover:border-white transition-all bg-white" onclick="updateObjectColor(0xffffff, '#ffffff')"></button>
+                                <button class="w-8 h-8 rounded-full border-2 border-white/20 hover:border-white transition-all bg-[#00ffff]" onclick="updateObjectColor(0x00ffff, '#00ffff')"></button>
+                                <button class="w-8 h-8 rounded-full border-2 border-white/20 hover:border-white transition-all bg-[#ff00ff]" onclick="updateObjectColor(0xff00ff, '#ff00ff')"></button>
+                                <button class="w-8 h-8 rounded-full border-2 border-white/20 hover:border-white transition-all bg-[#ff8800]" onclick="updateObjectColor(0xff8800, '#ff8800')"></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Descriptive column -->
+                <div class="flex flex-col items-start gap-6 relative p-10">
+                    <span class="font-mono text-xs tracking-[0.3em] text-white/40 uppercase">CORE STATUS</span>
+                    <h3 class="text-3xl md:text-5xl font-bold tracking-tight text-white uppercase leading-none">Aesthetic Feedback Loop</h3>
+                    <p class="text-white/60 font-light leading-relaxed text-base">
+                        Each modification resets the spatial calculations. You can spin, grab, and tilt the background Monolith directly by touch inputs (drag/slide anywhere on the container).
+                    </p>
+                    <div class="bg-white/5 border border-white/10 rounded-none p-6 w-full font-mono text-[11px] text-white/60 space-y-3">
+                        <div class="flex justify-between border-b border-white/5 pb-2">
+                            <span>WebGL RENDERER</span>
+                            <span class="text-white font-medium">STABLE</span>
+                        </div>
+                        <div class="flex justify-between border-b border-white/5 pb-2">
+                            <span>MATRIX SYSTEM CLOCK</span>
+                            <span class="text-white font-medium" id="matrix-clock">0.00ms</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>SURFACE SENSITIVITY</span>
+                            <span class="text-white font-medium">98.4%</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Dynamic Value Proposition Specs -->
+        <section class="py-24 px-6 max-w-7xl mx-auto border-t border-white/10" id="matrix-specs">
+            <div class="text-center mb-16 flex flex-col gap-3">
+                <span class="font-mono text-xs tracking-[0.3em] text-white/40 uppercase">04 // SYSTEMS VALUE</span>
+                <h2 class="text-4xl md:text-5xl font-bold tracking-tight text-white uppercase">The Utility of Perfection</h2>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Grid Col 1 -->
+                <div class="glass-panel p-10 flex flex-col justify-between hover:border-t-4 border-t-white/10 transition-all duration-300">
+                    <div>
+                        <span class="material-symbols-outlined text-4xl text-white mb-6">psychology</span>
+                        <h3 class="text-2xl font-bold tracking-tight text-white uppercase mb-4">Cognitive Support</h3>
+                        <p class="text-sm text-white/50 font-light leading-relaxed">
+                            Removing interface fragmentation and notification friction drives complete attention convergence. Flow is sustained.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Grid Col 2 -->
+                <div class="glass-panel p-10 flex flex-col justify-between hover:border-t-4 border-t-white/10 transition-all duration-300">
+                    <div>
+                        <span class="material-symbols-outlined text-4xl text-white mb-6">all_inclusive</span>
+                        <h3 class="text-2xl font-bold tracking-tight text-white uppercase mb-4">Core Integration</h3>
+                        <p class="text-sm text-white/50 font-light leading-relaxed">
+                            No bridges, no software layers. Curated artifacts sync within your tactile workspace instantly with high-actuation components.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Grid Col 3 -->
+                <div class="glass-panel p-10 flex flex-col justify-between hover:border-t-4 border-t-white/10 transition-all duration-300">
+                    <div>
+                        <span class="material-symbols-outlined text-4xl text-white mb-6">workspace_premium</span>
+                        <h3 class="text-2xl font-bold tracking-tight text-white uppercase mb-4">Generational Scale</h3>
+                        <p class="text-sm text-white/50 font-light leading-relaxed">
+                            Anodized aluminum, tempered carbon-glass, solid mechanics. We build to outlast traditional silicon obsolescence timelines.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Manifesto / Dark-Light Inverted Statement Section -->
+        <section class="bg-white text-black py-32 px-6 relative overflow-hidden" id="manifesto">
+            <div class="max-w-4xl mx-auto text-center flex flex-col items-center gap-8">
+                <span class="font-mono text-xs tracking-[0.3em] text-black/50 uppercase">05 // THE MANIFESTO</span>
+                <h2 class="text-5xl md:text-7xl font-black tracking-tighter uppercase text-black leading-none">THE VOID</h2>
+                <p class="text-black/80 font-light text-lg md:text-xl leading-relaxed">
+                    Technology should be completely quiet. It should not beg for your feedback, optimize your visual triggers, or demand updates. We reject the bloated, the flashy, and the disposable. We design tools to become extensions of your physical direct execution.
+                </p>
+                <div class="flex gap-4 font-mono text-[10px] tracking-[0.2em] font-medium pt-4">
+                    <button class="bg-black text-white hover:bg-neutral-800 border border-black py-4 px-10 uppercase active-scale" onclick="showNewsletter()">
+                        JOIN THE VANGUARD
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Newsletter Subscription Dialog (Floating Alert Modal styled nicely) -->
+        <div id="newsletter-modal" class="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/80 backdrop-blur-md opacity-0 pointer-events-none transition-opacity duration-300">
+            <div class="glass-panel p-10 max-w-md w-full flex flex-col gap-6 relative select-all">
+                <button class="absolute top-4 right-4 text-white/50 hover:text-white" onclick="hideNewsletter()">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+                <span class="font-mono text-xs tracking-[0.3em] text-white/40">REGISTER CLIENT</span>
+                <h3 class="text-2xl font-bold uppercase tracking-tight">TRANSMISSION LIST</h3>
+                <p class="text-sm text-white/60 font-light leading-relaxed">Enlist your cryptographic secure email to secure immediate priority access to tactical core drops.</p>
+                <form onsubmit="subscribeVanguard(event)" class="flex flex-col gap-3">
+                    <input class="bg-black/40 border border-white/10 w-full p-4 text-sm focus:outline-none focus:border-white font-mono placeholder:text-white/30 text-white rounded-none" placeholder="CLIENT_EMAIL" type="email" required id="vanguard-email"/>
+                    <button type="submit" class="bg-white text-black font-mono font-medium tracking-[0.2em] text-[10px] py-4 w-full uppercase active-scale">SUBSCRIBE DROP</button>
+                </form>
+                <p class="text-[9px] font-mono text-white/30 leading-normal text-center">ENCRYPTED PROTOCOL CONNECTED SECURELY.</p>
+            </div>
+        </div>
+
+        <!-- Spec Sheets Dynamic Matrix Modal Overlay -->
+        <div id="spec-modal" class="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/90 backdrop-blur-md opacity-0 pointer-events-none transition-opacity duration-300">
+            <div class="glass-panel p-10 max-w-2xl w-full flex flex-col gap-6 relative">
+                <button class="absolute top-6 right-6 text-white/50 hover:text-white" onclick="closeSpecDetails()">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+                <span class="font-mono text-xs tracking-[0.3em] text-white/40">CALIBRATING SPECS MATRIX</span>
+                <h3 class="text-3xl font-extrabold tracking-tighter uppercase leading-none" id="modal-spec-name">DEVICE SPECIFICATION</h3>
+                
+                <!-- Density Spec Grid -->
+                <div class="border border-white/10 font-mono text-xs text-white/60 divide-y divide-white/10 mt-2" id="specs-container">
+                    <!-- Dynamic Rows Loaded Here -->
+                </div>
+                
+                <div class="flex justify-between items-center font-mono text-[10px] tracking-widest text-white/40 pt-4">
+                    <span>SECURITY HASH: SHA256-AUTHENTIC</span>
+                    <span>TECHMART MONOLITH PROTOCOL</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cart Tray Drawer -->
+        <div id="cart-tray" class="fixed top-0 right-0 h-full w-full max-w-md bg-black/95 border-l border-white/10 z-50 transform translate-x-full transition-transform duration-500 flex flex-col justify-between p-10">
+            <div>
+                <div class="flex justify-between items-center border-b border-white/10 pb-6 mb-8">
+                    <span class="font-bold text-xl tracking-wide uppercase font-mono text-white">WORKSPACE CART</span>
+                    <button class="text-white/50 hover:text-white" onclick="toggleCart()">
+                        <span class="material-symbols-outlined text-2xl">close</span>
+                    </button>
+                </div>
+                <div class="flex flex-col gap-6 overflow-y-auto max-h-[60vh] pr-2" id="cart-items-container">
+                    <p class="text-white/40 text-center font-mono text-xs py-10 uppercase">Cart Empty</p>
+                </div>
+            </div>
+            <div class="border-t border-white/10 pt-6">
+                <div class="flex justify-between font-mono text-xs text-white mb-6 uppercase">
+                    <span>TOTAL INVESTMENT</span>
+                    <span class="font-bold font-sans text-lg" id="cart-total-price">0 USD</span>
+                </div>
+                <button class="w-full bg-white text-black font-mono tracking-[0.2em] font-medium text-[11px] py-4.5 hover:bg-neutral-200 transition-colors uppercase active-scale" onclick="checkoutCart()">
+                    DEPLOY PROTOCOL (SECURE)
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-black border-t border-white/5 pt-20 pb-12 px-6 relative z-10">
+        <div class="max-w-7xl mx-auto">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-12 border-b border-white/5 pb-16 mb-12">
+                <div class="col-span-1 md:col-span-2 flex flex-col gap-4">
+                    <span class="font-bold text-3xl tracking-tighter uppercase">TECHMART</span>
+                    <p class="text-sm font-light text-white/50 max-w-sm leading-relaxed">
+                        Curating hardware monoliths defined by absolute precision, extreme duration, and spatial tranquility.
+                    </p>
+                </div>
+                <div>
+                    <h5 class="font-mono text-xs tracking-[0.25em] text-white/40 uppercase mb-6">SPECIFICATION</h5>
+                    <ul class="space-y-3 font-mono text-[11px] text-white/50 tracking-wider">
+                        <li><a class="hover:text-white" href="#hero">OVERVIEW</a></li>
+                        <li><a class="hover:text-white" href="#catalog">CATALOG</a></li>
+                        <li><a class="hover:text-white" href="#playground">CALIBRATION</a></li>
+                        <li><a class="hover:text-white" href="#manifesto">THE MANIFESTO</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h5 class="font-mono text-xs tracking-[0.25em] text-white/40 uppercase mb-6">LEGAL CORE</h5>
+                    <p class="text-xs font-mono text-white/50 leading-relaxed mb-4">SECURE TRANSFERS VIA PRIVATE CLIENT SERVICES ONLY.</p>
+                    <div class="flex items-center gap-4 text-white/40">
+                        <span class="material-symbols-outlined cursor-pointer hover:text-white">vpn_key</span>
+                        <span class="material-symbols-outlined cursor-pointer hover:text-white">lock</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex flex-col sm:flex-row justify-between items-center gap-6 font-mono text-[10px] tracking-widest text-white/30 text-center sm:text-left">
+                <p>© 2026 TechMart Protocol. Custom Built Monoliths.</p>
+                <div class="flex gap-6">
+                    <a class="hover:text-white" href="#">PRIVACY DECREE</a>
+                    <a class="hover:text-white" href="#">COMMUNICATION CODE</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ThreeJS Script Setup -->
+    <script>
+        // Global variables for ThreeJS interaction
+        let scene, camera, renderer, crystalMesh;
+        let particlesSystem;
+        let rotationSpeed = 0.005;
+        let particleVel = 0.5;
+        let objectColor = 0xffffff;
+        let baseGeometryType = 'torusKnot';
+
+        // Mouse and touch tracing for tilt input
+        let targetX = 0, targetY = 0;
+        let currentX = 0, currentY = 0;
+
+        function initThreeJS() {
+            const container = document.getElementById('canvas-container');
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+
+            scene = new THREE.Scene();
+
+            camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
+            camera.position.z = 25;
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(renderer.domElement);
+
+            // Add lighting
+            const ambientLight = new THREE.AmbientLight(0x0f0f0f);
+            scene.add(ambientLight);
+
+            const directionalLight1 = new THREE.DirectionalLight(0xffffff, 0.4);
+            directionalLight1.position.set(5, 10, 7);
+            scene.add(directionalLight1);
+
+            const directionalLight2 = new THREE.DirectionalLight(0xffffff, 0.2);
+            directionalLight2.position.set(-5, -5, -2);
+            scene.add(directionalLight2);
+
+            // Add central artifact
+            createCentralArtifact();
+
+            // Add WebGL Sparkle particles
+            createSparkleParticles();
+
+            // Bind Event Listeners
+            window.addEventListener('resize', onWindowResize);
+            document.addEventListener('mousemove', onMouseMove);
+            document.addEventListener('touchmove', onTouchMove);
+
+            animate();
+        }
+
+        function createCentralArtifact() {
+            if (crystalMesh) scene.remove(crystalMesh);
+
+            let geometry;
+            if (baseGeometryType === 'torusKnot') {
+                geometry = new THREE.TorusKnotGeometry(4.5, 1.2, 100, 16);
+            } else if (baseGeometryType === 'icosahedron') {
+                geometry = new THREE.IcosahedronGeometry(6, 2);
+            } else if (baseGeometryType === 'cylinder') {
+                geometry = new THREE.CylinderGeometry(3, 3, 9, 32, 1, true);
+            } else if (baseGeometryType === 'wireSphere') {
+                geometry = new THREE.SphereGeometry(6, 24, 24);
+            }
+
+            const material = new THREE.MeshBasicMaterial({
+                color: objectColor,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.18
+            });
+
+            crystalMesh = new THREE.Mesh(geometry, material);
+            scene.add(crystalMesh);
+        }
+
+        function createSparkleParticles() {
+            const particlesCount = 380;
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(particlesCount * 3);
+
+            for (let i = 0; i < particlesCount * 3; i += 3) {
+                positions[i] = (Math.random() - 0.5) * 50;
+                positions[i+1] = (Math.random() - 0.5) * 50;
+                positions[i+2] = (Math.random() - 0.5) * 50;
+            }
+
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+            const material = new THREE.PointsMaterial({
+                size: 0.1,
+                color: 0xffffff,
+                transparent: true,
+                opacity: 0.4,
+                sizeAttenuation: true
+            });
+
+            particlesSystem = new THREE.Points(geometry, material);
+            scene.add(particlesSystem);
+        }
+
+        function animate(timestamp) {
+            requestAnimationFrame(animate);
+
+            if (timestamp) {
+                document.getElementById('matrix-clock').innerText = timestamp.toFixed(2) + 'ms';
+            }
+
+            // Central artifact spin
+            if (crystalMesh) {
+                crystalMesh.rotation.x += rotationSpeed;
+                crystalMesh.rotation.y += rotationSpeed * 1.5;
+
+                // Follow cursor/touch drag tilt softly
+                currentX += (targetX - currentX) * 0.05;
+                currentY += (targetY - currentY) * 0.05;
+
+                crystalMesh.rotation.x += currentY * 0.015;
+                crystalMesh.rotation.y += currentX * 0.015;
+            }
+
+            // Particles flow drift
+            if (particlesSystem) {
+                const positions = particlesSystem.geometry.attributes.position.array;
+                const len = positions.length;
+
+                for (let i = 1; i < len; i += 3) {
+                    positions[i] -= (0.01 * particleVel); // drift downwards
+                    if (positions[i] < -25) {
+                        positions[i] = 25; // recycle
+                    }
+                }
+                particlesSystem.geometry.attributes.position.needsUpdate = true;
+                particlesSystem.rotation.y += 0.0003 * particleVel;
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        function onWindowResize() {
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+
+            renderer.setSize(width, height);
+        }
+
+        function onMouseMove(event) {
+            targetX = (event.clientX / window.innerWidth - 0.5) * 2;
+            targetY = (event.clientY / window.innerHeight - 0.5) * 2;
+        }
+
+        function onTouchMove(event) {
+            if (event.touches.length > 0) {
+                const touch = event.touches[0];
+                targetX = (touch.clientX / window.innerWidth - 0.5) * 2;
+                targetY = (touch.clientY / window.innerHeight - 0.5) * 2;
+            }
+        }
+
+        // Calibration Controls wiring
+        function setPlaygroundGeometry(type) {
+            baseGeometryType = type;
+            createCentralArtifact();
+
+            // Style state triggers
+            ['geo-monolith', 'geo-icosa', 'geo-helix', 'geo-sphere'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.className = "border border-white/15 hover:border-white py-3.5 hover:bg-white/5";
+                }
+            });
+
+            const activeBtn = 
+                type === 'torusKnot' ? 'geo-monolith' :
+                type === 'icosahedron' ? 'geo-icosa' :
+                type === 'cylinder' ? 'geo-helix' : 'geo-sphere';
+                
+            const activeEl = document.getElementById(activeBtn);
+            if (activeEl) {
+                activeEl.className = "border border-white bg-white text-black py-3.5 hover:bg-white hover:text-black";
+            }
+        }
+
+        function updateRotationSpeed(val) {
+            rotationSpeed = parseFloat(val);
+            document.getElementById('val-spin').innerText = parseFloat(val).toFixed(4);
+        }
+
+        function updateParticleSpeed(val) {
+            particleVel = parseFloat(val);
+            document.getElementById('val-particle').innerText = parseFloat(val).toFixed(2);
+        }
+
+        function updateObjectColor(colorNum, hexStr) {
+            objectColor = colorNum;
+            if (crystalMesh) {
+                crystalMesh.material.color.setHex(colorNum);
+            }
+            // Trigger quick ripple update on aura element background color
+            document.querySelector('.animate-drift').style.backgroundColor = hexStr + '11';
+        }
+
+        // Initialize ThreeJS when DOM is ready
+        document.addEventListener('DOMContentLoaded', () => {
+            initThreeJS();
+        });
+    </script>
+
+    <!-- UI Interaction logic (Cart, Spec Sheets, Subscriptions, filtering) -->
+    <script>
+        // In-memory Client state
+        const CART = [];
+        
+        const SPECS_DATABASE = {
+            'Sonic Void Pro': [
+                { term: 'ACOUSTIC ENGINE', val: 'Quantum Noise-Cancellation (v4)' },
+                { term: 'MATERIAL SPEC', val: 'Aerospace Graded Monolithic Titanium Arc' },
+                { term: 'FREQUENCY GAP', val: '2Hz to 48,000Hz Ultra-Linear Spec' },
+                { term: 'ENERGY RANGE', val: '64h High Density Kinetic Reserves' },
+                { term: 'TRANSMISSION', val: 'Decora lossless 24-bit latency-free' }
+            ],
+            'Ocular XR': [
+                { term: 'SILICON BLOCK', val: 'Turing Core augmented system processing' },
+                { term: 'LIGHT FIELD', val: 'Retinal waveguide projection (78M pixel nodes)' },
+                { term: 'FEEDBACK ACTUATION', val: 'Temporal neuro-optic feedback sensors' },
+                { term: 'WEIGHT PROFILE', val: '185g Balanced Carbon Composite structure' },
+                { term: 'EXTERNAL MATRIX', val: 'Local-Mesh network grid (up to 20 clients)' }
+            ],
+            'Tactile M1': [
+                { term: 'SWIFT SWITCHES', val: 'Magnetic G-actuation zero friction paths' },
+                { term: 'CONSTRUCT BASIS', val: 'Solid milled aircraft aluminum chassis' },
+                { term: 'LINK DELAY', val: '0.12ms Absolute matrix query speed' },
+                { term: 'CAP FINISHING', val: 'Molded dense Poly-carbonate matte coats' },
+                { term: 'LIGHT ARRAYS', val: 'Single spectral white core backlight diodes' }
+            ],
+            'Reactor Core': [
+                { term: 'CAPACITIVE RESERVES', val: '80,000 mAh aerospace compound cell core' },
+                { term: 'INTERFACE DEPTH', val: 'Triple 140W USB-C fast dynamic distribution' },
+                { term: 'EXTERIOR COVER', val: 'Hard hardened ceramic-coat grey armor shell' },
+                { term: 'SAFETY STACK', val: 'Overcharge temporal cycle feedback limiter' },
+                { term: 'MASS SPEC', val: '520g Heavy duty ergonomic flat format block' }
+            ]
+        };
+
+        function filterCategory(cat) {
+            const items = document.querySelectorAll('#product-grid > div');
+            items.forEach(el => {
+                const category = el.getAttribute('data-category');
+                if (cat === 'all' || category === cat) {
+                    el.style.display = 'flex';
+                } else {
+                    el.style.display = 'none';
+                }
+            });
+        }
+
+        function openSpecDetails(name) {
+            const data = SPECS_DATABASE[name];
+            if (!data) return;
+
+            document.getElementById('modal-spec-name').innerText = name;
+            
+            const container = document.getElementById('specs-container');
+            container.innerHTML = '';
+            
+            data.forEach(row => {
+                const rowHtml = `
+                    <div class="flex flex-col sm:flex-row justify-between p-4 gap-1">
+                        <span class="text-white/40 tracking-wider font-light">${row.term}</span>
+                        <span class="text-white font-medium text-right">${row.val}</span>
+                    </div>
+                `;
+                container.innerHTML += rowHtml;
+            });
+
+            const modal = document.getElementById('spec-modal');
+            modal.classList.remove('pointer-events-none', 'opacity-0');
+        }
+
+        function closeSpecDetails() {
+            const modal = document.getElementById('spec-modal');
+            modal.classList.add('pointer-events-none', 'opacity-0');
+        }
+
+        // Cart utilities
+        function toggleCart() {
+            const tray = document.getElementById('cart-tray');
+            tray.classList.toggle('translate-x-full');
+        }
+
+        function addToCart(title, price) {
+            const existing = CART.find(i => i.title === title);
+            if (existing) {
+                existing.qty += 1;
+            } else {
+                CART.push({ title, price, qty: 1 });
+            }
+            updateCartUI();
+            toggleCart(); // open checkout slide immediately
+        }
+
+        function removeFromCart(title) {
+            const idx = CART.findIndex(i => i.title === title);
+            if (idx !== -1) {
+                CART.splice(idx, 1);
+            }
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            const container = document.getElementById('cart-items-container');
+            const totalLabel = document.getElementById('cart-total-price');
+            const badge = document.getElementById('cart-badge');
+            
+            if (CART.length === 0) {
+                container.innerHTML = `<p class="text-white/40 text-center font-mono text-xs py-10 uppercase">Cart Empty</p>`;
+                totalLabel.innerText = '0 USD';
+                badge.style.display = 'none';
+                return;
+            }
+
+            badge.style.display = 'block';
+            container.innerHTML = '';
+            let total = 0;
+
+            CART.forEach(item => {
+                const itemTotal = item.price * item.qty;
+                total += itemTotal;
+
+                const itemHtml = `
+                    <div class="flex justify-between items-center bg-white/5 border border-white/10 p-4 font-mono text-xs">
+                        <div class="flex flex-col gap-1">
+                            <span class="text-white font-bold uppercase">${item.title}</span>
+                            <span class="text-white/40">QTY: ${item.qty} x ${item.price} USD</span>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <span class="text-white font-semibold">${itemTotal} USD</span>
+                            <button class="text-white/30 hover:text-white" onclick="removeFromCart('${item.title}')">
+                                <span class="material-symbols-outlined text-[16px]">delete</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += itemHtml;
+            });
+
+            totalLabel.innerText = total.toLocaleString() + ' USD';
+        }
+
+        function checkoutCart() {
+            if (CART.length === 0) {
+                alert('Workspace empty. Code specification required.');
+                return;
+            }
+            alert('PROTOCOL SECURED. Connecting to Private Banker gateway authorization ledger.');
+            CART.length = 0;
+            updateCartUI();
+            toggleCart();
+        }
+
+        // Newsletter / Vanguard subscriptions
+        function showNewsletter() {
+            document.getElementById('newsletter-modal').classList.remove('pointer-events-none', 'opacity-0');
+        }
+
+        function hideNewsletter() {
+            document.getElementById('newsletter-modal').classList.add('pointer-events-none', 'opacity-0');
+        }
+
+        function subscribeVanguard(event) {
+            event.preventDefault();
+            const email = document.getElementById('vanguard-email').value;
+            alert(`Encrypted Transmission Logged: ${email}. Check security gateway keys soon.`);
+            hideNewsletter();
+            document.getElementById('vanguard-email').value = '';
+        }
+    </script>
+</body>
+</html>
